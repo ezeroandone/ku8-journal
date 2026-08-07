@@ -5,7 +5,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import Icon from '@/components/ui/Icon'
 import { ManuscriptStatus } from '@/types'
 
-const EDITOR_ROLES = ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant']
+const EDITOR_ROLES = ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant', 'system_admin']
 
 export default async function EditorDashboardPage() {
   const supabase = await createClient()

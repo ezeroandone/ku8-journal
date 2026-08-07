@@ -14,7 +14,7 @@ export default async function UserManagementPage() {
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'editor_in_chief') {
+  if (profile?.role !== 'editor_in_chief' && profile?.role !== 'system_admin') {
     redirect('/dashboard/author')
   }
 

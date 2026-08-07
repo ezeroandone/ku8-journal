@@ -5,6 +5,7 @@ export type UserRole =
   | 'associate_editor'
   | 'editor_in_chief'
   | 'editorial_assistant'
+  | 'system_admin'
 
 export type ManuscriptStatus =
   | 'SUBMITTED'

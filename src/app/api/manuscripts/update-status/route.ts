@@ -8,7 +8,7 @@ import {
 } from '@/lib/email/resend'
 import { ManuscriptStatus } from '@/types'
 
-const EDITOR_ROLES = ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant']
+const EDITOR_ROLES = ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant', 'system_admin']
 
 export async function POST(req: NextRequest) {
   try {

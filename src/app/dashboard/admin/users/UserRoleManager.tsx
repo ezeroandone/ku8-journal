@@ -11,6 +11,7 @@ const PROMOTABLE_ROLES: { value: UserRole; label: string }[] = [
   { value: 'associate_editor', label: 'Associate Editor' },
   { value: 'editorial_assistant', label: 'Editorial Assistant' },
   { value: 'editor_in_chief', label: 'Editor-in-Chief' },
+  { value: 'system_admin', label: 'System Administrator' },
 ]
 
 export default function UserRoleManager({

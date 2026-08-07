@@ -19,12 +19,12 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'My Manuscripts', href: '/dashboard/author', icon: 'description', roles: ['author'] },
   { label: 'Submit New', href: '/dashboard/author/submit', icon: 'upload_file', roles: ['author'] },
   { label: 'Review Queue', href: '/dashboard/reviewer', icon: 'rate_review', roles: ['reviewer'] },
-  { label: 'Manuscripts', href: '/dashboard/editor', icon: 'folder_open', roles: ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant'] },
-  { label: 'Reviewer Management', href: '/dashboard/editor/reviewers', icon: 'group', roles: ['editor_in_chief', 'associate_editor', 'section_editor'] },
-  { label: 'Publications', href: '/dashboard/editor/publications', icon: 'auto_stories', roles: ['editor_in_chief', 'editorial_assistant'] },
-  { label: 'User Management', href: '/dashboard/admin/users', icon: 'manage_accounts', roles: ['editor_in_chief'] },
-  { label: 'Site Settings', href: '/dashboard/admin/site-settings', icon: 'settings', roles: ['editor_in_chief', 'editorial_assistant'] },
-  { label: 'Editorial Board', href: '/dashboard/admin/editorial-board', icon: 'groups', roles: ['editor_in_chief', 'editorial_assistant'] },
+  { label: 'Manuscripts', href: '/dashboard/editor', icon: 'folder_open', roles: ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant', 'system_admin'] },
+  { label: 'Reviewer Management', href: '/dashboard/editor/reviewers', icon: 'group', roles: ['editor_in_chief', 'associate_editor', 'section_editor', 'system_admin'] },
+  { label: 'Publications', href: '/dashboard/editor/publications', icon: 'auto_stories', roles: ['editor_in_chief', 'editorial_assistant', 'system_admin'] },
+  { label: 'User Management', href: '/dashboard/admin/users', icon: 'manage_accounts', roles: ['editor_in_chief', 'system_admin'] },
+  { label: 'Site Settings', href: '/dashboard/admin/site-settings', icon: 'settings', roles: ['editor_in_chief', 'editorial_assistant', 'system_admin'] },
+  { label: 'Editorial Board', href: '/dashboard/admin/editorial-board', icon: 'groups', roles: ['editor_in_chief', 'editorial_assistant', 'system_admin'] },
   { label: 'My Profile', href: '/dashboard/profile', icon: 'manage_accounts' },
 ]
 
