@@ -157,8 +157,8 @@ export default function PrivacyPage() {
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               To exercise any of your rights, or if you have questions about this policy, contact us at{' '}
-              <a href="mailto:editor@ku8journal.edu.ng" className="text-[#196842] font-semibold hover:underline">
-                editor@ku8journal.edu.ng
+              <a href="mailto:journal@ku8.org.ng" className="text-[#196842] font-semibold hover:underline">
+                journal@ku8.org.ng
               </a>
               . We aim to respond within 30 days.
             </p>

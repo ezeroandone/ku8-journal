@@ -96,8 +96,8 @@ export default function EthicsPage() {
                 <p className="text-sm text-slate-600 leading-relaxed">
                   Suspected cases of research or publication misconduct should be reported to the editorial
                   office at{' '}
-                  <a href="mailto:editor@ku8journal.edu.ng" className="text-[#196842] font-semibold hover:underline">
-                    editor@ku8journal.edu.ng
+                  <a href="mailto:journal@ku8.org.ng" className="text-[#196842] font-semibold hover:underline">
+                    journal@ku8.org.ng
                   </a>
                   . All reports will be handled confidentially and investigated in accordance with COPE guidelines.
                 </p>

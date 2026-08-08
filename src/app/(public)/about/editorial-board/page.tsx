@@ -235,7 +235,7 @@ export default async function EditorialBoardPage() {
             Are you an accomplished researcher with a verified h-index? We invite qualified academics to apply as reviewers, section editors, or associate editors.
           </p>
           <a
-            href="mailto:editor@ku8journal.edu.ng?subject=Editorial Board Application"
+            href="mailto:journal@ku8.org.ng?subject=Editorial Board Application"
             className="inline-flex items-center gap-2 bg-[#FEF54B] text-[#196842] font-bold px-6 py-3 rounded-xl text-sm hover:bg-yellow-300 transition-colors"
           >
             <Icon name="mail" size={18} />

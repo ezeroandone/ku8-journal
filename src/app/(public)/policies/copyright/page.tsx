@@ -125,8 +125,8 @@ export default function CopyrightPage() {
             <p className="text-sm text-slate-600 leading-relaxed">
               For questions regarding copyright, permissions to reproduce published content, or
               to report a suspected copyright infringement, please contact the editorial office at{' '}
-              <a href="mailto:editor@ku8journal.edu.ng" className="text-[#196842] font-semibold hover:underline">
-                editor@ku8journal.edu.ng
+              <a href="mailto:journal@ku8.org.ng" className="text-[#196842] font-semibold hover:underline">
+                journal@ku8.org.ng
               </a>.
             </p>
           </section>

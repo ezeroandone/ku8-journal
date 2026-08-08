@@ -85,9 +85,9 @@ export default function Footer() {
           </div>
           <div className="mt-6">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-3">Contact</p>
-            <a href="mailto:editor@ku8journal.edu.ng" className="text-xs hover:text-white transition-colors flex items-center gap-1">
+            <a href="mailto:journal@ku8.org.ng" className="text-xs hover:text-white transition-colors flex items-center gap-1">
               <Icon name="mail" size={14} />
-              editor@ku8journal.edu.ng
+              journal@ku8.org.ng
             </a>
           </div>
         </div>
