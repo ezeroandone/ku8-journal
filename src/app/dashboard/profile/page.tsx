@@ -125,7 +125,6 @@ export default function ProfilePage() {
           h_index_scopus: form.h_index_scopus !== '' ? Number(form.h_index_scopus) : null,
           h_index_google_scholar: form.h_index_google_scholar !== '' ? Number(form.h_index_google_scholar) : null,
           avatar_url: newAvatarUrl,
-          updated_at: new Date().toISOString(),
         })
         .eq('id', userId)
 
