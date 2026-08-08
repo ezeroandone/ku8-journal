@@ -57,6 +57,7 @@ export interface Profile {
   institution: string | null
   h_index_scopus: number | null
   h_index_google_scholar: number | null
+  avatar_url: string | null
   created_at: string
 }
 

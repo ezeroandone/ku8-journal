@@ -82,27 +82,29 @@ export default async function AimsAndScopePage() {
             </p>
           </FadeIn>
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {(disciplines ?? []).map((disc, idx) => (
               <FadeIn key={disc.id} delay={idx * 40} direction="up">
-                <details className="group card hover:shadow-sm transition-shadow">
-                  <summary className="flex items-center justify-between cursor-pointer list-none">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-[#e8f2ec] rounded-lg flex items-center justify-center shrink-0">
-                        <Icon name={disc.icon} size={16} className="text-[#196842]" />
+                <details className="group card hover:shadow-sm transition-shadow h-full">
+                  <summary className="flex items-center justify-between cursor-pointer list-none gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 bg-[#e8f2ec] rounded-xl flex items-center justify-center shrink-0">
+                        <Icon name={disc.icon} size={18} className="text-[#196842]" />
                       </div>
-                      <span className="text-[11px] font-bold text-[#FEF54B] bg-[#196842] rounded-full px-2 py-0.5 shrink-0">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-sm font-semibold text-slate-900">{disc.name}</span>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold text-[#196842] uppercase tracking-wide block">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900 leading-snug">{disc.name}</span>
+                      </div>
                     </div>
                     <Icon name="expand_more" size={18} className="text-slate-400 group-open:rotate-180 transition-transform shrink-0" />
                   </summary>
                   {disc.topics && disc.topics.length > 0 && (
-                    <ul className="mt-4 space-y-1.5 pl-9">
+                    <ul className="mt-4 space-y-1.5 pl-3 border-t border-slate-100 pt-4">
                       {disc.topics.map((topic: string) => (
                         <li key={topic} className="text-xs text-slate-600 flex items-center gap-2">
-                          <span className="w-1 h-1 rounded-full bg-[#FEF54B] shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#196842] shrink-0" />
                           {topic}
                         </li>
                       ))}

@@ -38,6 +38,7 @@ export default function DashboardShell({
   const pathname = usePathname()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
 
   async function handleSignOut() {
     const supabase = createClient()
@@ -51,41 +52,89 @@ export default function DashboardShell({
     (item) => !item.roles || item.roles.includes(role)
   )
 
+  function isActive(href: string) {
+    // Exact match for most pages; prefix match only for routes that have children
+    if (href === '/dashboard/editor') {
+      return pathname === href
+    }
+    return pathname === href || pathname.startsWith(href + '/')
+  }
+
+  const avatarUrl = profile?.avatar_url ?? null
+  const initials = profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : '?'
+
   return (
     <div className="flex h-screen bg-[#F8FAFC]">
       {/* Sidebar */}
       <aside
         className={`${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200`}
+        } lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 ${
+          collapsed ? 'w-16' : 'w-64'
+        }`}
       >
         {/* Sidebar header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/ku8-logo.webp"
-              alt="KU8+ Logo"
-              width={32}
-              height={32}
-              className="rounded-lg object-contain"
-            />
-            <span className="text-sm font-bold text-[#196842]">Portal</span>
-          </Link>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1 text-slate-400 hover:text-slate-600"
-            aria-label="Close sidebar"
-          >
-            <Icon name="close" size={18} />
-          </button>
+        <div className={`py-4 border-b border-slate-200 flex items-center ${collapsed ? 'justify-center px-3' : 'justify-between px-5'}`}>
+          {!collapsed && (
+            <Link href="/" className="flex items-center gap-2">
+              <Image
+                src="/ku8-logo.webp"
+                alt="KU8+ Logo"
+                width={32}
+                height={32}
+                className="rounded-lg object-contain"
+              />
+              <span className="text-sm font-bold text-[#196842]">Portal</span>
+            </Link>
+          )}
+          {collapsed && (
+            <Link href="/">
+              <Image
+                src="/ku8-logo.webp"
+                alt="KU8+ Logo"
+                width={28}
+                height={28}
+                className="rounded-lg object-contain"
+              />
+            </Link>
+          )}
+          <div className={`flex items-center gap-1 ${collapsed ? 'mt-0' : ''}`}>
+            {/* Collapse toggle — desktop only */}
+            <button
+              onClick={() => setCollapsed((c) => !c)}
+              className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <Icon name={collapsed ? 'chevron_right' : 'chevron_left'} size={18} />
+            </button>
+            {/* Mobile close */}
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden p-1 text-slate-400 hover:text-slate-600"
+              aria-label="Close sidebar"
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
         </div>
 
         {/* User info */}
-        {profile && (
+        {profile && !collapsed && (
           <div className="px-5 py-4 border-b border-slate-200">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#e8f2ec] flex items-center justify-center shrink-0">
-                <Icon name="person" size={18} className="text-[#196842]" />
+              <div className="w-9 h-9 rounded-full overflow-hidden bg-[#e8f2ec] flex items-center justify-center shrink-0 border border-slate-200">
+                {avatarUrl ? (
+                  <Image
+                    src={avatarUrl}
+                    alt={profile.full_name ?? 'Avatar'}
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <span className="text-sm font-bold text-[#196842]">{initials}</span>
+                )}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate">{profile.full_name || 'User'}</p>
@@ -94,24 +143,46 @@ export default function DashboardShell({
             </div>
           </div>
         )}
+        {/* Collapsed avatar */}
+        {profile && collapsed && (
+          <div className="flex justify-center py-3 border-b border-slate-200">
+            <div className="w-8 h-8 rounded-full overflow-hidden bg-[#e8f2ec] flex items-center justify-center border border-slate-200">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={profile.full_name ?? 'Avatar'}
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-cover"
+                  unoptimized
+                />
+              ) : (
+                <span className="text-xs font-bold text-[#196842]">{initials}</span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Nav links */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           <div className="space-y-1">
             {visibleItems.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+              const active = isActive(item.href)
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={collapsed ? item.label : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
+                    collapsed ? 'justify-center' : ''
+                  } ${
+                    active
                       ? 'bg-[#196842] text-white'
                       : 'text-slate-700 hover:bg-slate-50 hover:text-[#196842]'
                   }`}
                 >
-                  <Icon name={item.icon} size={18} />
-                  {item.label}
+                  <Icon name={item.icon} size={18} className="shrink-0" />
+                  {!collapsed && item.label}
                 </Link>
               )
             })}
@@ -120,16 +191,24 @@ export default function DashboardShell({
 
         {/* Sign out */}
         <div className="px-3 py-4 border-t border-slate-200">
-          <Link href="/" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors">
-            <Icon name="home" size={18} />
-            Public Site
-          </Link>
+          {!collapsed && (
+            <Link href="/" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors">
+              <Icon name="home" size={18} />
+              Public Site
+            </Link>
+          )}
+          {collapsed && (
+            <Link href="/" title="Public Site" className="flex justify-center px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors mb-1">
+              <Icon name="home" size={18} />
+            </Link>
+          )}
           <button
             onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors"
+            title={collapsed ? 'Sign Out' : undefined}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors ${collapsed ? 'justify-center' : ''}`}
           >
             <Icon name="logout" size={18} />
-            Sign Out
+            {!collapsed && 'Sign Out'}
           </button>
         </div>
       </aside>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import Icon from '@/components/ui/Icon'
 
@@ -24,12 +25,16 @@ export default function SiteSettingsPage() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null)
 
   // New discipline form
   const [newDiscipline, setNewDiscipline] = useState({
     name: '', icon: 'article', color_from: 'from-slate-50', color_to: 'to-gray-100', topics: ''
   })
   const [addingDisc, setAddingDisc] = useState(false)
+
+  // File input refs per hero key
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
   useEffect(() => {
     async function load() {
@@ -46,13 +51,44 @@ export default function SiteSettingsPage() {
     load()
   }, [])
 
+  async function uploadHeroImage(heroKey: string, file: File) {
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Image must be under 10 MB.')
+      return
+    }
+    setUploadingKey(heroKey)
+    setError('')
+    const supabase = createClient()
+    const ext = file.name.split('.').pop()
+    const path = `heroes/${heroKey}.${ext}`
+
+    const { error: uploadErr } = await supabase.storage
+      .from('site-assets')
+      .upload(path, file, { upsert: true, contentType: file.type })
+
+    if (uploadErr) {
+      setError(`Upload failed: ${uploadErr.message}`)
+      setUploadingKey(null)
+      return
+    }
+
+    const { data: urlData } = supabase.storage.from('site-assets').getPublicUrl(path)
+    const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`
+
+    await supabase.from('site_config')
+      .upsert({ key: heroKey, value: publicUrl })
+
+    setConfigs((c) => ({ ...c, [heroKey]: publicUrl }))
+    setUploadingKey(null)
+  }
+
   async function saveHeroImages() {
     setSaving(true); setSaved(false); setError('')
     const supabase = createClient()
     for (const { key } of HERO_KEYS) {
       if (configs[key] !== undefined) {
         await supabase.from('site_config')
-          .upsert({ key, value: configs[key], updated_at: new Date().toISOString() })
+          .upsert({ key, value: configs[key] })
       }
     }
     setSaving(false); setSaved(true)
@@ -120,18 +156,65 @@ export default function SiteSettingsPage() {
           Hero Background Images
         </h2>
         <p className="text-xs text-slate-500 mb-5">
-          Enter a path (e.g. <code className="bg-slate-100 px-1 rounded">/hero-bg.webp</code>) or a full URL. Images must be uploaded to <code className="bg-slate-100 px-1 rounded">/public/</code> or a CDN first.
+          Upload an image or enter a URL. Recommended size: 1920×600px, JPG/WebP, under 10 MB.
         </p>
-        <div className="space-y-4">
+        <div className="space-y-6">
           {HERO_KEYS.map(({ key, label }) => (
-            <div key={key}>
-              <label className="label">{label}</label>
-              <input
-                className="input font-mono text-xs"
-                value={configs[key] ?? ''}
-                onChange={(e) => setConfigs((c) => ({ ...c, [key]: e.target.value }))}
-                placeholder="/hero-bg.webp"
-              />
+            <div key={key} className="border border-slate-200 rounded-xl overflow-hidden">
+              {/* Preview strip */}
+              <div className="relative h-28 bg-slate-100">
+                {configs[key] ? (
+                  <Image
+                    src={configs[key]}
+                    alt={label}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 700px"
+                    className="object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <Icon name="image" size={28} className="text-slate-300" />
+                  </div>
+                )}
+                {/* Upload overlay button */}
+                <label
+                  htmlFor={`upload-${key}`}
+                  className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 bg-white text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg shadow">
+                    {uploadingKey === key ? (
+                      <Icon name="progress_activity" size={14} className="animate-spin" />
+                    ) : (
+                      <Icon name="upload" size={14} />
+                    )}
+                    {uploadingKey === key ? 'Uploading…' : 'Click to upload'}
+                  </span>
+                </label>
+                <input
+                  id={`upload-${key}`}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  ref={(el) => { fileInputRefs.current[key] = el }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) uploadHeroImage(key, file)
+                  }}
+                />
+              </div>
+              {/* URL field */}
+              <div className="px-4 py-3 bg-white">
+                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide block mb-1.5">
+                  {label}
+                </label>
+                <input
+                  className="input font-mono text-xs"
+                  value={configs[key] ?? ''}
+                  onChange={(e) => setConfigs((c) => ({ ...c, [key]: e.target.value }))}
+                  placeholder="/hero-bg.webp or https://…"
+                />
+              </div>
             </div>
           ))}
         </div>
