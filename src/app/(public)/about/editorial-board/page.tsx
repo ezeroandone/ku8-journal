@@ -76,44 +76,7 @@ export default async function EditorialBoardPage() {
         bgImage={heroBg}
       />
 
-      {/* ── H-index qualification table ───────────────────── */}
-      <section className="bg-[#e8f2ec] border-b border-[#196842]/15 py-10 px-4">
-        <FadeIn className="max-w-3xl mx-auto" direction="up">
-          <div className="flex items-center gap-2 mb-5">
-            <div className="w-8 h-8 bg-[#196842] rounded-lg flex items-center justify-center shrink-0">
-              <Icon name="workspace_premium" size={16} className="text-[#FEF54B]" />
-            </div>
-            <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide">
-              Minimum H-Index Qualifications
-            </h2>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <table className="w-full text-xs">
-              <thead className="bg-[#196842] text-white">
-                <tr>
-                  <th className="text-left py-3 px-4 font-semibold tracking-wide">Role</th>
-                  <th className="text-center py-3 px-4 font-semibold tracking-wide">Scopus h</th>
-                  <th className="text-center py-3 px-4 font-semibold tracking-wide">Google Scholar h</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  { role: 'Editor-in-Chief',         scopus: 12, google: 15 },
-                  { role: 'Deputy Editor-in-Chief',   scopus: 10, google: 12 },
-                  { role: 'Section Editor',           scopus: 7,  google: 10 },
-                  { role: 'Associate Editor',         scopus: 5,  google: 7  },
-                ].map((r, i) => (
-                  <tr key={r.role} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
-                    <td className="py-3 px-4 font-medium text-slate-800">{r.role}</td>
-                    <td className="py-3 px-4 text-center font-extrabold text-[#196842] text-sm">{r.scopus}</td>
-                    <td className="py-3 px-4 text-center font-extrabold text-[#196842] text-sm">{r.google}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </FadeIn>
-      </section>
+
 
       {members.length === 0 ? (
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
@@ -162,13 +125,13 @@ export default async function EditorialBoardPage() {
                               unoptimized
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#e8f2ec] to-[#c5dece] flex items-center justify-center">
+                            <div className="w-full h-full bg-linear-to-br from-[#e8f2ec] to-[#c5dece] flex items-center justify-center">
                               <span className="text-7xl font-black text-[#196842]/30 select-none">
                                 {p?.full_name?.charAt(0) ?? '?'}
                               </span>
                             </div>
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                          <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
 
                           {/* Role pill — top left */}
                           <div className="absolute top-3 left-3">
@@ -181,14 +144,7 @@ export default async function EditorialBoardPage() {
                             </span>
                           </div>
 
-                          {/* H-index — top right */}
-                          {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
-                            <div className="absolute top-3 right-3">
-                              <span className="text-[9px] font-bold bg-black/50 backdrop-blur-sm text-white px-2 py-0.5 rounded-full border border-white/20">
-                                h{p.h_index_scopus}
-                              </span>
-                            </div>
-                          )}
+
 
                           {/* Name overlay at bottom of image */}
                           <div className="absolute bottom-4 left-4 right-4">
@@ -210,18 +166,7 @@ export default async function EditorialBoardPage() {
                             <p className="text-xs text-slate-500 leading-relaxed line-clamp-4">{member.bio}</p>
                           )}
 
-                          {/* H-index bar */}
-                          <div className="flex gap-3 mt-4 pt-4 border-t border-slate-100">
-                            <div className="flex-1 text-center">
-                              <p className="text-[9px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
-                              <p className="text-xl font-extrabold text-[#196842]">{p?.h_index_scopus ?? '—'}</p>
-                            </div>
-                            <div className="w-px bg-slate-100" />
-                            <div className="flex-1 text-center">
-                              <p className="text-[9px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
-                              <p className="text-xl font-extrabold text-[#196842]">{p?.h_index_google_scholar ?? '—'}</p>
-                            </div>
-                          </div>
+
                         </div>
                       </div>
                     </FadeIn>
@@ -267,21 +212,14 @@ export default async function EditorialBoardPage() {
                               unoptimized
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#e8f2ec] to-[#d4eadb] flex items-center justify-center">
+                            <div className="w-full h-full bg-linear-to-br from-[#e8f2ec] to-[#d4eadb] flex items-center justify-center">
                               <span className="text-5xl font-black text-[#196842]/25 select-none">
                                 {p?.full_name?.charAt(0) ?? '?'}
                               </span>
                             </div>
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                          <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent" />
 
-                          {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
-                            <div className="absolute top-2 right-2">
-                              <span className="text-[8px] font-bold bg-black/50 backdrop-blur-sm text-white px-1.5 py-0.5 rounded-full border border-white/20">
-                                h{p.h_index_scopus}
-                              </span>
-                            </div>
-                          )}
                         </div>
 
                         {/* Body */}
@@ -298,18 +236,6 @@ export default async function EditorialBoardPage() {
                           {member.bio && (
                             <p className="text-[10px] text-slate-500 mt-2 leading-relaxed line-clamp-2">{member.bio}</p>
                           )}
-
-                          <div className="flex gap-2 mt-3 pt-3 border-t border-slate-100">
-                            <div className="flex-1 text-center">
-                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
-                              <p className="text-base font-extrabold text-[#196842]">{p?.h_index_scopus ?? '—'}</p>
-                            </div>
-                            <div className="w-px bg-slate-100" />
-                            <div className="flex-1 text-center">
-                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
-                              <p className="text-base font-extrabold text-[#196842]">{p?.h_index_google_scholar ?? '—'}</p>
-                            </div>
-                          </div>
                         </div>
                       </div>
                     </FadeIn>
@@ -360,14 +286,7 @@ export default async function EditorialBoardPage() {
                               </span>
                             </div>
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                          {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
-                            <div className="absolute top-2 right-2">
-                              <span className="text-[8px] font-bold bg-black/50 backdrop-blur-sm text-white px-1.5 py-0.5 rounded-full border border-white/20">
-                                h{p.h_index_scopus}
-                              </span>
-                            </div>
-                          )}
+                          <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent" />
                         </div>
 
                         <div className="p-4">
@@ -380,18 +299,6 @@ export default async function EditorialBoardPage() {
                           {p?.institution && (
                             <p className="text-[10px] text-slate-400 leading-snug line-clamp-1">{p.institution}</p>
                           )}
-
-                          <div className="flex gap-2 mt-3 pt-3 border-t border-slate-100">
-                            <div className="flex-1 text-center">
-                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
-                              <p className="text-sm font-extrabold text-slate-700">{p?.h_index_scopus ?? '—'}</p>
-                            </div>
-                            <div className="w-px bg-slate-100" />
-                            <div className="flex-1 text-center">
-                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
-                              <p className="text-sm font-extrabold text-slate-700">{p?.h_index_google_scholar ?? '—'}</p>
-                            </div>
-                          </div>
                         </div>
                       </div>
                     </FadeIn>
@@ -446,20 +353,6 @@ export default async function EditorialBoardPage() {
                             {disc.name}
                           </p>
                         )}
-
-                        {/* Compact h-index */}
-                        <div className="flex justify-center gap-2 mt-auto pt-2 border-t border-slate-100">
-                          {p?.h_index_scopus != null && (
-                            <span className="text-[9px] text-slate-500">
-                              Sc <span className="font-extrabold text-[#196842]">{p.h_index_scopus}</span>
-                            </span>
-                          )}
-                          {p?.h_index_google_scholar != null && (
-                            <span className="text-[9px] text-slate-500">
-                              GS <span className="font-extrabold text-[#196842]">{p.h_index_google_scholar}</span>
-                            </span>
-                          )}
-                        </div>
                       </div>
                     </FadeIn>
                   )
