@@ -12,6 +12,7 @@ export default function SubmitManuscriptPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [parentManuscripts, setParentManuscripts] = useState<{ id: string; title: string }[]>([])
 
   const [formData, setFormData] = useState({
     title: '',
@@ -19,12 +20,27 @@ export default function SubmitManuscriptPage() {
     keywords: '',
     discipline_section: '',
     article_type: 'Original Research' as string,
+    case_study_type: '' as '' | 'parent' | 'child',
+    parent_manuscript_id: '',
   })
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) {
-    setFormData((p) => ({ ...p, [e.target.name]: e.target.value }))
+    const { name, value } = e.target
+    setFormData((p) => ({ ...p, [name]: value }))
+
+    // When article type changes to Case Study, fetch published parent case studies
+    if (name === 'article_type' && value === 'Case Study') {
+      const supabase = createClient()
+      supabase
+        .from('manuscripts')
+        .select('id, title')
+        .eq('article_type', 'Case Study')
+        .eq('case_study_type', 'parent')
+        .order('title')
+        .then(({ data }) => setParentManuscripts(data ?? []))
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -75,6 +91,12 @@ export default function SubmitManuscriptPage() {
         file_url: fileUrl,
         author_id: user.id,
         status: 'SUBMITTED',
+        case_study_type: formData.article_type === 'Case Study' && formData.case_study_type
+          ? formData.case_study_type
+          : null,
+        parent_manuscript_id: formData.article_type === 'Case Study' && formData.case_study_type === 'child' && formData.parent_manuscript_id
+          ? formData.parent_manuscript_id
+          : null,
       })
       .select()
       .single()
@@ -192,6 +214,58 @@ export default function SubmitManuscriptPage() {
                 ))}
               </select>
             </div>
+
+            {/* Case Study sub-type — only shown when Case Study is selected */}
+            {formData.article_type === 'Case Study' && (
+              <div className="space-y-3 bg-amber-50 border border-amber-200 rounded-xl p-4">
+                <p className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
+                  <span className="text-base">📂</span> Case Study Structure
+                </p>
+                <div>
+                  <label className="label">Case Study Type *</label>
+                  <select
+                    name="case_study_type"
+                    value={formData.case_study_type}
+                    onChange={handleChange}
+                    required
+                    className="input"
+                  >
+                    <option value="">Select type…</option>
+                    <option value="parent">Parent Case Study (standalone / main case)</option>
+                    <option value="child">Child Case Study (follow-up / extension of an existing case)</option>
+                  </select>
+                </div>
+
+                {formData.case_study_type === 'child' && (
+                  <div>
+                    <label className="label">Parent Case Study</label>
+                    <p className="text-[11px] text-slate-500 mb-1.5">
+                      Link this submission to its parent case study. If the parent is not yet published, leave blank and editors can link it later.
+                    </p>
+                    <select
+                      name="parent_manuscript_id"
+                      value={formData.parent_manuscript_id}
+                      onChange={handleChange}
+                      className="input"
+                    >
+                      <option value="">— Link to parent later —</option>
+                      {parentManuscripts.map((m) => (
+                        <option key={m.id} value={m.id}>{m.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <p className="text-[10px] text-amber-700 leading-relaxed">
+                  {formData.case_study_type === 'parent'
+                    ? '✓ This will be a standalone parent case study. Other authors may submit child case studies that reference it.'
+                    : formData.case_study_type === 'child'
+                    ? '✓ This is a follow-up or extension of an existing case study. It will be linked to the parent for readers to navigate between related cases.'
+                    : 'Select a type to see more information.'
+                  }
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -271,7 +345,7 @@ export default function SubmitManuscriptPage() {
             <div className="bg-[#F8FAFC] rounded-lg p-4 border border-slate-200 text-xs space-y-1.5">
               <p className="font-bold text-slate-700 mb-2 text-sm">Submission Summary</p>
               <p><span className="text-slate-500">Title:</span> <span className="text-slate-900 font-medium">{formData.title}</span></p>
-              <p><span className="text-slate-500">Type:</span> <span className="text-slate-900">{formData.article_type}</span></p>
+              <p><span className="text-slate-500">Type:</span> <span className="text-slate-900">{formData.article_type}{formData.case_study_type ? ` (${formData.case_study_type})` : ''}</span></p>
               <p><span className="text-slate-500">Section:</span> <span className="text-slate-900">{formData.discipline_section}</span></p>
             </div>
 

@@ -29,6 +29,9 @@ export default function ManuscriptManagePage({ params }: { params: { id: string 
   const [reviewers, setReviewers] = useState<Profile[]>([])
   const [selectedReviewer, setSelectedReviewer] = useState('')
   const [dueDate, setDueDate] = useState('')
+  const [reassigning, setReassigning] = useState<string | null>(null)
+  const [reassignTargetId, setReassignTargetId] = useState<Record<string, string>>({})
+  const [reassignReason, setReassignReason] = useState<Record<string, string>>({})
   const router = useRouter()
 
   type Review = {
@@ -36,6 +39,10 @@ export default function ManuscriptManagePage({ params }: { params: { id: string 
     reviewer_id: string
     status: string
     recommendation: string | null
+    due_date: string | null
+    completed_at: string | null
+    reassigned_at: string | null
+    reassignment_reason: string | null
     profiles: { full_name: string; email: string } | null
   }
 
@@ -59,8 +66,9 @@ export default function ManuscriptManagePage({ params }: { params: { id: string 
 
       const { data: r } = await supabase
         .from('reviews')
-        .select('*, profiles:reviewer_id(full_name, email)')
+        .select('id, reviewer_id, status, recommendation, due_date, completed_at, reassigned_at, reassignment_reason, profiles:reviewer_id(full_name, email)')
         .eq('manuscript_id', params.id)
+        .order('created_at', { ascending: false })
 
       const { data: revs } = await supabase
         .from('profiles')
@@ -69,7 +77,7 @@ export default function ManuscriptManagePage({ params }: { params: { id: string 
         .order('full_name')
 
       setManuscript(m)
-      setReviews(r ?? [])
+      setReviews((r ?? []) as unknown as Review[])
       setReviewers(revs ?? [])
       if (m?.similarity_index) setSimilarity(String(m.similarity_index))
       setLoading(false)
@@ -132,6 +140,29 @@ export default function ManuscriptManagePage({ params }: { params: { id: string 
       }
       router.refresh()
     }
+  }
+
+  async function handleReassign(reviewId: string) {
+    const newReviewerId = reassignTargetId[reviewId]
+    if (!newReviewerId) return
+    setReassigning(reviewId)
+    const res = await fetch('/api/reviews/reassign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        reviewId,
+        manuscriptId: params.id,
+        newReviewerId,
+        reason: reassignReason[reviewId] ?? '',
+      }),
+    })
+    if (res.ok) {
+      router.refresh()
+    } else {
+      const d = await res.json()
+      alert(d.error ?? 'Reassignment failed.')
+    }
+    setReassigning(null)
   }
 
   if (loading) {
@@ -287,16 +318,93 @@ export default function ManuscriptManagePage({ params }: { params: { id: string 
             <p className="text-xs font-bold text-slate-700 uppercase tracking-wide">Assigned Reviewers</p>
             {reviews.map((review) => {
               const revProfile = Array.isArray(review.profiles) ? review.profiles[0] : review.profiles
+              const isActive = review.status === 'pending' || review.status === 'accepted'
+              const isOverdue = review.due_date && new Date(review.due_date) < new Date() && isActive
               return (
-                <div key={review.id} className="flex items-center justify-between bg-slate-50 rounded-lg px-4 py-3 border border-slate-200">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-800">{revProfile?.full_name}</p>
-                    <p className="text-[11px] text-slate-500 capitalize">Status: {review.status}</p>
+                <div key={review.id} className="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800">{revProfile?.full_name}</p>
+                      <p className="text-[11px] text-slate-500">{revProfile?.email}</p>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <span className={`badge text-[9px] ${
+                          review.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' :
+                          review.status === 'accepted'  ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                          review.status === 'declined'  ? 'bg-red-50 text-red-700 border-red-200' :
+                          'bg-yellow-50 text-yellow-700 border-yellow-200'
+                        }`}>
+                          {review.status}
+                        </span>
+                        {review.recommendation && (
+                          <span className="badge bg-purple-50 text-purple-700 border-purple-200 text-[9px] capitalize">
+                            {review.recommendation.replace(/_/g, ' ')}
+                          </span>
+                        )}
+                        {review.due_date && (
+                          <span className={`text-[10px] font-semibold ${isOverdue ? 'text-red-600' : 'text-slate-400'}`}>
+                            Due: {new Date(review.due_date).toLocaleDateString('en-GB')}
+                            {isOverdue && ' ⚠ overdue'}
+                          </span>
+                        )}
+                        {review.reassigned_at && (
+                          <span className="text-[10px] text-orange-600 flex items-center gap-1">
+                            <Icon name="swap_horiz" size={10} />
+                            Reassigned {new Date(review.reassigned_at).toLocaleDateString('en-GB')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  {review.recommendation && (
-                    <span className="badge bg-purple-50 text-purple-700 border-purple-200 text-[10px] capitalize">
-                      {review.recommendation.replace('_', ' ')}
-                    </span>
+
+                  {/* Inline reassign (only for active reviews) */}
+                  {isActive && (
+                    <details className="border-t border-slate-200">
+                      <summary className="px-4 py-2 text-[10px] font-semibold text-orange-600 cursor-pointer list-none flex items-center gap-1 hover:bg-orange-50 transition-colors">
+                        <Icon name="swap_horiz" size={12} />
+                        Reassign this review
+                      </summary>
+                      <div className="px-4 py-3 bg-orange-50/50 space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="label text-[10px]">New Reviewer</label>
+                            <select
+                              className="input text-xs"
+                              value={reassignTargetId[review.id] ?? ''}
+                              onChange={(e) => setReassignTargetId((s) => ({ ...s, [review.id]: e.target.value }))}
+                            >
+                              <option value="">Select reviewer…</option>
+                              {reviewers
+                                .filter((r) => r.id !== review.reviewer_id)
+                                .map((r) => (
+                                  <option key={r.id} value={r.id}>{r.full_name}</option>
+                                ))
+                              }
+                            </select>
+                          </div>
+                          <div>
+                            <label className="label text-[10px]">Reason (optional)</label>
+                            <input
+                              type="text"
+                              className="input text-xs"
+                              placeholder="e.g. Not responding…"
+                              value={reassignReason[review.id] ?? ''}
+                              onChange={(e) => setReassignReason((s) => ({ ...s, [review.id]: e.target.value }))}
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleReassign(review.id)}
+                          disabled={!reassignTargetId[review.id] || reassigning === review.id}
+                          className="btn-primary text-xs py-1.5"
+                        >
+                          {reassigning === review.id ? (
+                            <><Icon name="progress_activity" size={13} className="animate-spin" /> Reassigning…</>
+                          ) : (
+                            <><Icon name="swap_horiz" size={13} /> Confirm Reassignment</>
+                          )}
+                        </button>
+                      </div>
+                    </details>
                   )}
                 </div>
               )

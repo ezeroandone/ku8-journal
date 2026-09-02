@@ -316,3 +316,28 @@ export async function sendEditorialPaymentAlert(opts: {
     `),
   })
 }
+
+// ─── 11. Editorial Team Invitation ──────────────────────────────────────────
+export async function sendInvitation(opts: {
+  to: string
+  roleName: string
+  invitedBy: string
+  inviteUrl: string
+}) {
+  return sendMail({
+    to: opts.to,
+    subject: `[KU8+] You've been invited to join the Editorial Team`,
+    html: baseTemplate(`
+      ${heading('Editorial Team Invitation')}
+      ${badge('Invitation')}
+      ${para(`You have been invited by <strong>${opts.invitedBy}</strong> to join the editorial team of the <strong>KU8+ International Journal of Multidisciplinary Studies</strong>.`)}
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:16px 20px;margin:16px 0;">
+        <p style="margin:0 0 4px;font-size:11px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:1px;">Assigned Role</p>
+        <p style="margin:0;font-size:16px;font-weight:700;color:#196842;">${opts.roleName}</p>
+      </div>
+      ${para('Click the button below to complete your registration and activate your editorial account. This invitation link expires in <strong>7 days</strong>.')}
+      ${btn('Accept Invitation & Register', opts.inviteUrl)}
+      ${para('If you were not expecting this invitation or believe it was sent in error, please ignore this email.')}
+    `),
+  })
+}

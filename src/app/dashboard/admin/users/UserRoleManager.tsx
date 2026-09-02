@@ -2,16 +2,16 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { UserRole } from '@/types'
+import { UserRole, ROLE_LABELS } from '@/types'
 
-const PROMOTABLE_ROLES: { value: UserRole; label: string }[] = [
-  { value: 'author', label: 'Author' },
-  { value: 'reviewer', label: 'Reviewer' },
-  { value: 'section_editor', label: 'Section Editor' },
-  { value: 'associate_editor', label: 'Associate Editor' },
-  { value: 'editorial_assistant', label: 'Editorial Assistant' },
-  { value: 'editor_in_chief', label: 'Editor-in-Chief' },
-  { value: 'system_admin', label: 'System Administrator' },
+const PROMOTABLE_ROLES: UserRole[] = [
+  'author',
+  'reviewer',
+  'section_editor',
+  'associate_editor',
+  'deputy_editor_in_chief',
+  'editor_in_chief',
+  'system_admin',
 ]
 
 export default function UserRoleManager({
@@ -21,7 +21,10 @@ export default function UserRoleManager({
   userId: string
   currentRole: UserRole
 }) {
-  const [role, setRole] = useState<UserRole>(currentRole)
+  // Normalise legacy value for display
+  const normalised: UserRole =
+    currentRole === 'editorial_assistant' ? 'deputy_editor_in_chief' : currentRole
+  const [role, setRole] = useState<UserRole>(normalised)
   const [saving, setSaving] = useState(false)
 
   async function handleSave(newRole: UserRole) {
@@ -40,7 +43,7 @@ export default function UserRoleManager({
       className="text-[11px] border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#196842]"
     >
       {PROMOTABLE_ROLES.map((r) => (
-        <option key={r.value} value={r.value}>{r.label}</option>
+        <option key={r} value={r}>{ROLE_LABELS[r]}</option>
       ))}
     </select>
   )

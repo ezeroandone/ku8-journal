@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Profile } from '@/types'
+import { Profile, ROLE_LABELS } from '@/types'
 import Icon from '@/components/ui/Icon'
 
 interface NavItem {
@@ -19,12 +19,13 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'My Manuscripts', href: '/dashboard/author', icon: 'description', roles: ['author'] },
   { label: 'Submit New', href: '/dashboard/author/submit', icon: 'upload_file', roles: ['author'] },
   { label: 'Review Queue', href: '/dashboard/reviewer', icon: 'rate_review', roles: ['reviewer'] },
-  { label: 'Manuscripts', href: '/dashboard/editor', icon: 'folder_open', roles: ['editor_in_chief', 'associate_editor', 'section_editor', 'editorial_assistant', 'system_admin'] },
-  { label: 'Reviewer Management', href: '/dashboard/editor/reviewers', icon: 'group', roles: ['editor_in_chief', 'associate_editor', 'section_editor', 'system_admin'] },
-  { label: 'Publications', href: '/dashboard/editor/publications', icon: 'auto_stories', roles: ['editor_in_chief', 'editorial_assistant', 'system_admin'] },
-  { label: 'User Management', href: '/dashboard/admin/users', icon: 'manage_accounts', roles: ['editor_in_chief', 'system_admin'] },
-  { label: 'Site Settings', href: '/dashboard/admin/site-settings', icon: 'settings', roles: ['editor_in_chief', 'editorial_assistant', 'system_admin'] },
-  { label: 'Editorial Board', href: '/dashboard/admin/editorial-board', icon: 'groups', roles: ['editor_in_chief', 'editorial_assistant', 'system_admin'] },
+  { label: 'Manuscripts', href: '/dashboard/editor', icon: 'folder_open', roles: ['editor_in_chief', 'associate_editor', 'section_editor', 'deputy_editor_in_chief', 'editorial_assistant', 'system_admin'] },
+  { label: 'Reviewer Management', href: '/dashboard/editor/reviewers', icon: 'group', roles: ['editor_in_chief', 'deputy_editor_in_chief', 'associate_editor', 'section_editor', 'system_admin'] },
+  { label: 'Publications', href: '/dashboard/editor/publications', icon: 'auto_stories', roles: ['editor_in_chief', 'deputy_editor_in_chief', 'editorial_assistant', 'system_admin'] },
+  { label: 'User Management', href: '/dashboard/admin/users', icon: 'manage_accounts', roles: ['editor_in_chief', 'deputy_editor_in_chief', 'system_admin'] },
+  { label: 'Payments', href: '/dashboard/admin/payments', icon: 'payments', roles: ['editor_in_chief', 'deputy_editor_in_chief', 'system_admin'] },
+  { label: 'Site Settings', href: '/dashboard/admin/site-settings', icon: 'settings', roles: ['editor_in_chief', 'deputy_editor_in_chief', 'editorial_assistant', 'system_admin'] },
+  { label: 'Editorial Board', href: '/dashboard/admin/editorial-board', icon: 'groups', roles: ['editor_in_chief', 'deputy_editor_in_chief', 'editorial_assistant', 'system_admin'] },
   { label: 'My Profile', href: '/dashboard/profile', icon: 'manage_accounts' },
 ]
 
@@ -138,7 +139,7 @@ export default function DashboardShell({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate">{profile.full_name || 'User'}</p>
-                <p className="text-[10px] text-slate-500 capitalize">{role.replace(/_/g, ' ')}</p>
+                <p className="text-[10px] text-slate-500 capitalize">{ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role.replace(/_/g, ' ')}</p>
               </div>
             </div>
           </div>
@@ -233,7 +234,7 @@ export default function DashboardShell({
             <Icon name="menu" size={20} />
           </button>
           <div className="flex-1">
-            <p className="text-sm font-semibold text-slate-900 capitalize">{role.replace(/_/g, ' ')} Dashboard</p>
+            <p className="text-sm font-semibold text-slate-900 capitalize">{ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role.replace(/_/g, ' ')} Dashboard</p>
           </div>
         </header>
 

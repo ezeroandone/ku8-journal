@@ -24,6 +24,8 @@ export default function SiteSettingsPage() {
   const [disciplines, setDisciplines] = useState<Discipline[]>([])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [savingPayment, setSavingPayment] = useState(false)
+  const [savedPayment, setSavedPayment] = useState(false)
   const [error, setError] = useState('')
   const [uploadingKey, setUploadingKey] = useState<string | null>(null)
 
@@ -93,6 +95,23 @@ export default function SiteSettingsPage() {
     }
     setSaving(false); setSaved(true)
     setTimeout(() => setSaved(false), 3000)
+  }
+
+  async function savePaymentSettings() {
+    setSavingPayment(true); setSavedPayment(false); setError('')
+    const supabase = createClient()
+    const paymentKeys = ['payment_gateway_enabled', 'payment_manual_enabled', 'payment_ngn_amount', 'payment_usd_amount']
+    for (const key of paymentKeys) {
+      if (configs[key] !== undefined) {
+        await supabase.from('site_config').upsert({ key, value: configs[key] })
+      }
+    }
+    setSavingPayment(false); setSavedPayment(true)
+    setTimeout(() => setSavedPayment(false), 3000)
+  }
+
+  function toggleFlag(key: string) {
+    setConfigs((c) => ({ ...c, [key]: c[key] === 'true' ? 'false' : 'true' }))
   }
 
   async function toggleDiscipline(id: string, current: boolean) {
@@ -226,8 +245,7 @@ export default function SiteSettingsPage() {
         </div>
       </div>
 
-      {/* ── Disciplines ───────────────────────────── */}
-      <div className="card">
+      {/* ── Disciplines ───────────────────────────── */}      <div className="card">
         <h2 className="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
           <Icon name="category" size={18} className="text-[#196842]" />
           Disciplinary Tracks
@@ -304,6 +322,118 @@ export default function SiteSettingsPage() {
             </button>
           </div>
         </details>
+      </div>
+
+      {/* ── Payment Settings ──────────────────────── */}
+      <div className="card">
+        <h2 className="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+          <Icon name="payments" size={18} className="text-[#196842]" />
+          Payment Settings
+        </h2>
+        <p className="text-xs text-slate-500 mb-5">
+          Control which payment methods are available to authors. Disable the online gateway while KYC is pending and use manual bank-transfer verification instead.
+        </p>
+
+        <div className="space-y-4">
+          {/* Online gateway toggle */}
+          <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Online Payment Gateway (SeerBit)</p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Allow authors to pay by card / USSD via SeerBit. Disable until KYC is approved.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggleFlag('payment_gateway_enabled')}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                configs['payment_gateway_enabled'] === 'true' ? 'bg-[#196842]' : 'bg-slate-300'
+              }`}
+              role="switch"
+              aria-checked={configs['payment_gateway_enabled'] === 'true'}
+            >
+              <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow ring-0 transition-transform ${
+                configs['payment_gateway_enabled'] === 'true' ? 'translate-x-5' : 'translate-x-0'
+              }`} />
+            </button>
+          </div>
+
+          {/* Manual bank transfer toggle */}
+          <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Manual Bank Transfer Verification</p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Allow authors to upload a bank transfer receipt for manual confirmation by editors.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggleFlag('payment_manual_enabled')}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                configs['payment_manual_enabled'] === 'true' ? 'bg-[#196842]' : 'bg-slate-300'
+              }`}
+              role="switch"
+              aria-checked={configs['payment_manual_enabled'] === 'true'}
+            >
+              <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow ring-0 transition-transform ${
+                configs['payment_manual_enabled'] === 'true' ? 'translate-x-5' : 'translate-x-0'
+              }`} />
+            </button>
+          </div>
+
+          {/* APC amounts */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="label">APC Amount (NGN ₦)</label>
+              <input
+                type="number"
+                className="input"
+                value={configs['payment_ngn_amount'] ?? '50000'}
+                onChange={(e) => setConfigs((c) => ({ ...c, payment_ngn_amount: e.target.value }))}
+                placeholder="50000"
+              />
+            </div>
+            <div>
+              <label className="label">APC Amount (USD $)</label>
+              <input
+                type="number"
+                className="input"
+                value={configs['payment_usd_amount'] ?? '50'}
+                onChange={(e) => setConfigs((c) => ({ ...c, payment_usd_amount: e.target.value }))}
+                placeholder="50"
+              />
+            </div>
+          </div>
+
+          {/* Bank account details (informational — shown to authors) */}
+          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <p className="text-xs font-semibold text-amber-800 mb-1 flex items-center gap-1.5">
+              <Icon name="info" size={14} />
+              Bank Transfer Details (displayed to authors when manual payment is enabled)
+            </p>
+            <p className="text-xs text-amber-700 leading-relaxed">
+              Account Name: KU8+ Journal · Bank: TBD · Account No.: TBD<br />
+              Update these details in your <code className="bg-amber-100 px-1 rounded">.env.local</code> as{' '}
+              <code className="bg-amber-100 px-1 rounded">NEXT_PUBLIC_BANK_ACCOUNT_NAME</code>,{' '}
+              <code className="bg-amber-100 px-1 rounded">NEXT_PUBLIC_BANK_NAME</code>, and{' '}
+              <code className="bg-amber-100 px-1 rounded">NEXT_PUBLIC_BANK_ACCOUNT_NO</code>.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 mt-5">
+          <button onClick={savePaymentSettings} disabled={savingPayment} className="btn-primary text-xs">
+            {savingPayment
+              ? <><Icon name="progress_activity" size={14} className="animate-spin" /> Saving…</>
+              : <><Icon name="save" size={14} /> Save Payment Settings</>
+            }
+          </button>
+          {savedPayment && (
+            <span className="text-xs text-[#196842] flex items-center gap-1">
+              <Icon name="check_circle" size={14} /> Saved!
+            </span>
+          )}
+        </div>
       </div>
     </div>
   )

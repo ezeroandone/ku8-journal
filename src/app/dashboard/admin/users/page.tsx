@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import Icon from '@/components/ui/Icon'
 import UserRoleManager from './UserRoleManager'
+import InvitationManager from './InvitationManager'
+import { ROLE_LABELS } from '@/types'
 
 export default async function UserManagementPage() {
   const supabase = await createClient()
@@ -14,7 +16,11 @@ export default async function UserManagementPage() {
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'editor_in_chief' && profile?.role !== 'system_admin') {
+  if (
+    profile?.role !== 'editor_in_chief' &&
+    profile?.role !== 'deputy_editor_in_chief' &&
+    profile?.role !== 'system_admin'
+  ) {
     redirect('/dashboard/author')
   }
 
@@ -24,12 +30,18 @@ export default async function UserManagementPage() {
     .order('created_at', { ascending: false })
 
   return (
-    <div>
-      <div className="mb-8">
+    <div className="space-y-8">
+      <div>
         <h1 className="text-2xl font-extrabold text-slate-900">User Management</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Manage roles and promote qualified reviewers and editors</p>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Manage existing users, promote roles, or invite new members directly by email
+        </p>
       </div>
 
+      {/* ── Invite Section ── */}
+      <InvitationManager />
+
+      {/* ── All Users ── */}
       <div className="card overflow-hidden p-0">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center gap-2">
           <Icon name="manage_accounts" size={18} className="text-[#196842]" />
@@ -39,7 +51,7 @@ export default async function UserManagementPage() {
           <table className="w-full text-xs">
             <thead className="bg-[#F8FAFC] border-b border-slate-200">
               <tr>
-                {['Name', 'Email', 'Institution', 'Scopus h', 'Scholar h', 'Current Role', 'Actions'].map((h) => (
+                {['Name', 'Email', 'Institution', 'Scopus h', 'Scholar h', 'Current Role', 'Change Role'].map((h) => (
                   <th key={h} className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
                 ))}
               </tr>
@@ -53,8 +65,8 @@ export default async function UserManagementPage() {
                   <td className="px-4 py-3 text-center font-bold text-[#196842]">{u.h_index_scopus ?? 0}</td>
                   <td className="px-4 py-3 text-center font-bold text-[#196842]">{u.h_index_google_scholar ?? 0}</td>
                   <td className="px-4 py-3">
-                    <span className="badge bg-slate-100 text-slate-600 border-slate-200 text-[10px] capitalize">
-                      {u.role.replace(/_/g, ' ')}
+                    <span className="badge bg-slate-100 text-slate-600 border-slate-200 text-[10px]">
+                      {ROLE_LABELS[u.role as keyof typeof ROLE_LABELS] ?? u.role.replace(/_/g, ' ')}
                     </span>
                   </td>
                   <td className="px-4 py-3">

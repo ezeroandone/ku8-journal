@@ -4,7 +4,8 @@ export type UserRole =
   | 'section_editor'
   | 'associate_editor'
   | 'editor_in_chief'
-  | 'editorial_assistant'
+  | 'deputy_editor_in_chief'
+  | 'editorial_assistant'   // legacy — kept for DB enum compat; new rows use deputy_editor_in_chief
   | 'system_admin'
 
 export type ManuscriptStatus =
@@ -24,6 +25,8 @@ export type ArticleType =
   | 'Review'
   | 'Short Communication'
   | 'Case Study'
+
+export type CaseStudyType = 'parent' | 'child'
 
 export type DisciplineSection =
   | 'Agricultural & Environmental Sciences'
@@ -73,6 +76,8 @@ export interface Manuscript {
   status: ManuscriptStatus
   similarity_index: number | null
   similarity_report_url: string | null
+  parent_manuscript_id: string | null
+  case_study_type: CaseStudyType | null
   created_at: string
   updated_at: string
   profiles?: Profile
@@ -101,8 +106,24 @@ export interface Payment {
   payment_reference: string
   seerbit_transaction_id: string | null
   status: PaymentStatus
+  payment_method: 'online' | 'bank_transfer'
+  receipt_url: string | null
+  confirmed_by: string | null
+  confirmed_at: string | null
+  rejection_reason: string | null
   created_at: string
   paid_at: string | null
+}
+
+export interface UserInvitation {
+  id: string
+  email: string
+  role: UserRole
+  token: string
+  invited_by: string
+  accepted_at: string | null
+  expires_at: string
+  created_at: string
 }
 
 export interface Publication {
@@ -163,3 +184,32 @@ export const STATUS_COLORS: Record<ManuscriptStatus, string> = {
   REJECTED_PLAGIARISM: 'bg-red-50 text-red-800 border-red-300',
   WITHDRAWN: 'bg-slate-50 text-slate-600 border-slate-200',
 }
+
+/** Human-readable labels for every user role */
+export const ROLE_LABELS: Record<UserRole, string> = {
+  author: 'Author',
+  reviewer: 'Reviewer',
+  section_editor: 'Section Editor',
+  associate_editor: 'Associate Editor',
+  deputy_editor_in_chief: 'Deputy Editor-in-Chief',
+  editorial_assistant: 'Deputy Editor-in-Chief', // legacy alias — same display label
+  editor_in_chief: 'Editor-in-Chief',
+  system_admin: 'System Administrator',
+}
+
+/** Roles that have editorial access (can see all manuscripts, manage reviews etc.) */
+export const EDITOR_ROLES: UserRole[] = [
+  'editor_in_chief',
+  'deputy_editor_in_chief',
+  'editorial_assistant', // legacy
+  'section_editor',
+  'associate_editor',
+  'system_admin',
+]
+
+/** Roles that can manage users, invitations, and site-wide settings */
+export const ADMIN_ROLES: UserRole[] = [
+  'editor_in_chief',
+  'deputy_editor_in_chief',
+  'system_admin',
+]

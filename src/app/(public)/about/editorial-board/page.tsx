@@ -7,14 +7,6 @@ import { createClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Editorial Board' }
 
-const ROLE_ACCENT: Record<string, { pill: string; bar: string }> = {
-  'Editor-in-Chief':    { pill: 'bg-[#196842] text-white', bar: 'bg-[#196842]' },
-  'Deputy Editor':      { pill: 'bg-[#196842]/80 text-white', bar: 'bg-[#196842]/80' },
-  'Editorial Assistant':{ pill: 'bg-slate-700 text-white', bar: 'bg-slate-400' },
-  'Section Editor':     { pill: 'bg-[#FEF54B] text-[#196842]', bar: 'bg-[#FEF54B]' },
-  'Associate Editor':   { pill: 'bg-slate-200 text-slate-700', bar: 'bg-slate-300' },
-}
-
 type BoardMember = {
   id: string
   board_role: string
@@ -30,6 +22,12 @@ type BoardMember = {
   disciplines: { name: string } | null
 }
 
+/** Normalise Supabase join — can return object or 1-element array */
+function first<T>(v: T | T[] | null): T | null {
+  if (!v) return null
+  return Array.isArray(v) ? v[0] ?? null : v
+}
+
 export default async function EditorialBoardPage() {
   const supabase = await createClient()
 
@@ -43,29 +41,34 @@ export default async function EditorialBoardPage() {
       `)
       .eq('is_active', true)
       .order('sort_order'),
-    supabase.from('site_config').select('value').eq('key', 'hero_editorial_board').single(),
+    supabase
+      .from('site_config')
+      .select('value')
+      .eq('key', 'hero_editorial_board')
+      .single(),
   ])
 
-  const heroBg = heroConfig?.value ?? '/hero-bg.webp'
-  const members = (boardData as unknown as BoardMember[] ?? [])
+  const heroBg  = heroConfig?.value ?? '/hero-bg.webp'
+  const members = (boardData as unknown as BoardMember[]) ?? []
 
-  // Group by board_role
+  // ── Group by board_role ──────────────────────────────────
   const grouped = members.reduce<Record<string, BoardMember[]>>((acc, m) => {
-    if (!acc[m.board_role]) acc[m.board_role] = []
-    acc[m.board_role].push(m)
+    ;(acc[m.board_role] ??= []).push(m)
     return acc
   }, {})
 
-  const roleOrder = ['Editor-in-Chief', 'Deputy Editor', 'Editorial Assistant', 'Section Editor', 'Associate Editor']
-  const sortedRoles = [
-    ...roleOrder.filter((r) => grouped[r]),
-    ...Object.keys(grouped).filter((r) => !roleOrder.includes(r)),
-  ]
+  const eicMembers      = grouped['Editor-in-Chief']          ?? []
+  const deputyMembers   = grouped['Deputy Editor-in-Chief']   ?? grouped['Deputy Editor'] ?? []
+  const sectionEditors  = grouped['Section Editor']           ?? []
+  const assocEditors    = grouped['Associate Editor']         ?? []
+  // Collect any reviewer rows (may not be in editorial_board, but handle if present)
+  const reviewerMembers = grouped['Reviewer']                 ?? []
 
-  const isLead = (role: string) => role === 'Editor-in-Chief' || role === 'Deputy Editor'
+  const leadMembers     = [...eicMembers, ...deputyMembers]
 
   return (
     <div className="overflow-x-hidden">
+      {/* ── Hero ──────────────────────────────────────────── */}
       <PageHero
         eyebrow="About the Journal"
         title="Editorial Board"
@@ -73,7 +76,7 @@ export default async function EditorialBoardPage() {
         bgImage={heroBg}
       />
 
-      {/* H-index qualification table */}
+      {/* ── H-index qualification table ───────────────────── */}
       <section className="bg-[#e8f2ec] border-b border-[#196842]/15 py-10 px-4">
         <FadeIn className="max-w-3xl mx-auto" direction="up">
           <div className="flex items-center gap-2 mb-5">
@@ -95,10 +98,10 @@ export default async function EditorialBoardPage() {
               </thead>
               <tbody>
                 {[
-                  { role: 'Editor-in-Chief', scopus: 15, google: 18 },
-                  { role: 'Deputy / Associate Editor', scopus: 10, google: 12 },
-                  { role: 'Section Editor', scopus: 8, google: 10 },
-                  { role: 'Reviewer', scopus: 3, google: 4 },
+                  { role: 'Editor-in-Chief',         scopus: 12, google: 15 },
+                  { role: 'Deputy Editor-in-Chief',   scopus: 10, google: 12 },
+                  { role: 'Section Editor',           scopus: 7,  google: 10 },
+                  { role: 'Associate Editor',         scopus: 5,  google: 7  },
                 ].map((r, i) => (
                   <tr key={r.role} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
                     <td className="py-3 px-4 font-medium text-slate-800">{r.role}</td>
@@ -112,119 +115,363 @@ export default async function EditorialBoardPage() {
         </FadeIn>
       </section>
 
-      {/* Dynamic board */}
       {members.length === 0 ? (
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
           <Icon name="group" size={40} className="text-slate-200 mx-auto mb-3" />
           <p className="text-sm text-slate-500">Board members have not been added yet.</p>
         </div>
       ) : (
-        <div className="max-w-6xl mx-auto px-4 py-14 space-y-16">
-          {sortedRoles.map((role) => {
-            const roleMembers = grouped[role] ?? []
-            const accent = ROLE_ACCENT[role] ?? { pill: 'bg-slate-200 text-slate-700', bar: 'bg-slate-300' }
+        <div className="max-w-7xl mx-auto px-4 py-14 space-y-20">
 
-            return (
-              <section key={role}>
-                <FadeIn direction="right" className="flex items-center gap-4 mb-8">
-                  <div className={`h-8 w-1 rounded-full ${accent.bar}`} />
-                  <span className={`text-[11px] font-bold px-3.5 py-1.5 rounded-full ${accent.pill}`}>
-                    {role}
-                  </span>
-                  <div className="flex-1 h-px bg-slate-100" />
-                  <span className="text-[11px] text-slate-400">
-                    {roleMembers.length} member{roleMembers.length > 1 ? 's' : ''}
-                  </span>
-                </FadeIn>
+          {/* ════════════════════════════════════════════════
+              TIER 1 — Editor-in-Chief & Deputy (2 large cards)
+          ════════════════════════════════════════════════ */}
+          {leadMembers.length > 0 && (
+            <section>
+              <FadeIn direction="right" className="flex items-center gap-4 mb-8">
+                <div className="h-8 w-1 rounded-full bg-[#196842]" />
+                <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#196842] text-white">
+                  Leadership
+                </span>
+                <div className="flex-1 h-px bg-slate-100" />
+              </FadeIn>
 
-                <div className={`grid gap-5 ${
-                  isLead(role)
-                    ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
-                }`}>
-                  {roleMembers.map((member, i) => {
-                    const p = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles
-                    const disc = Array.isArray(member.disciplines) ? member.disciplines[0] : member.disciplines
+              {/* 2 equal columns, max ~720 px so they look prominent but not too wide */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl">
+                {leadMembers.map((member, i) => {
+                  const p    = first(member.profiles)
+                  const disc = first(member.disciplines)
+                  const isEiC = member.board_role === 'Editor-in-Chief'
 
-                    return (
-                      <FadeIn key={member.id} delay={i * 80} direction="up">
-                        <div className="group relative bg-white border-2 border-slate-200 rounded-2xl overflow-hidden hover:border-[#196842] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                          {/* Featured image / avatar */}
-                          <div className={`relative overflow-hidden ${isLead(role) ? 'h-48' : 'h-36'}`}>
-                            {p?.avatar_url ? (
-                              <Image
-                                src={p.avatar_url}
-                                alt={p.full_name}
-                                fill
-                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 25vw, 16vw"
-                                className="object-cover group-hover:scale-105 transition-transform duration-500"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-[#e8f2ec] flex items-center justify-center">
-                                <span className="text-4xl font-black text-[#196842]">
-                                  {p?.full_name?.charAt(0) ?? '?'}
-                                </span>
-                              </div>
-                            )}
-                            <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent" />
+                  return (
+                    <FadeIn key={member.id} delay={i * 120} direction="up">
+                      <div className={`group relative bg-white border-2 rounded-2xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 ${
+                        isEiC
+                          ? 'border-[#196842] ring-2 ring-[#196842]/10'
+                          : 'border-slate-200 hover:border-[#196842]'
+                      }`}>
+                        {/* Large portrait area */}
+                        <div className="relative h-64 overflow-hidden">
+                          {p?.avatar_url ? (
+                            <Image
+                              src={p.avatar_url}
+                              alt={p.full_name}
+                              fill
+                              sizes="(max-width: 640px) 100vw, 50vw"
+                              className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-[#e8f2ec] to-[#c5dece] flex items-center justify-center">
+                              <span className="text-7xl font-black text-[#196842]/30 select-none">
+                                {p?.full_name?.charAt(0) ?? '?'}
+                              </span>
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-                            {/* H-index badge */}
-                            {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
-                              <div className="absolute top-3 right-3">
-                                <span className="text-[9px] font-bold bg-black/50 backdrop-blur-sm text-white px-2 py-0.5 rounded-full border border-white/20">
-                                  h{p.h_index_scopus}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* Name overlay for lead roles */}
-                            {isLead(role) && (
-                              <div className="absolute bottom-3 left-3 right-3">
-                                <p className="text-white font-extrabold text-base leading-snug drop-shadow">{p?.full_name}</p>
-                                <p className="text-white/70 text-[11px] mt-0.5">{p?.institution}</p>
-                              </div>
-                            )}
+                          {/* Role pill — top left */}
+                          <div className="absolute top-3 left-3">
+                            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                              isEiC
+                                ? 'bg-[#196842] text-white'
+                                : 'bg-[#196842]/80 text-white'
+                            }`}>
+                              {member.board_role}
+                            </span>
                           </div>
 
-                          {/* Card body */}
-                          <div className="p-4">
-                            {!isLead(role) && (
-                              <p className="text-sm font-bold text-slate-900 leading-snug mb-0.5">{p?.full_name}</p>
-                            )}
-                            <p className="text-[11px] text-[#196842] font-semibold">
-                              {disc?.name ?? 'All Disciplines'}
-                            </p>
-                            {!isLead(role) && p?.institution && (
-                              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{p.institution}</p>
-                            )}
-                            {member.bio && (
-                              <p className="text-[11px] text-slate-500 mt-2 leading-relaxed line-clamp-2">{member.bio}</p>
-                            )}
+                          {/* H-index — top right */}
+                          {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
+                            <div className="absolute top-3 right-3">
+                              <span className="text-[9px] font-bold bg-black/50 backdrop-blur-sm text-white px-2 py-0.5 rounded-full border border-white/20">
+                                h{p.h_index_scopus}
+                              </span>
+                            </div>
+                          )}
 
-                            <div className="flex gap-3 mt-3 pt-3 border-t border-slate-100">
-                              <div className="flex-1 text-center">
-                                <p className="text-[9px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
-                                <p className="text-base font-extrabold text-[#196842]">{p?.h_index_scopus ?? '—'}</p>
-                              </div>
-                              <div className="w-px bg-slate-100" />
-                              <div className="flex-1 text-center">
-                                <p className="text-[9px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
-                                <p className="text-base font-extrabold text-[#196842]">{p?.h_index_google_scholar ?? '—'}</p>
-                              </div>
+                          {/* Name overlay at bottom of image */}
+                          <div className="absolute bottom-4 left-4 right-4">
+                            <p className="text-white font-extrabold text-lg leading-tight drop-shadow-lg">
+                              {p?.full_name}
+                            </p>
+                            {p?.institution && (
+                              <p className="text-white/75 text-xs mt-0.5">{p.institution}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Card body */}
+                        <div className="p-5">
+                          {disc?.name && (
+                            <p className="text-xs text-[#196842] font-semibold mb-2">{disc.name}</p>
+                          )}
+                          {member.bio && (
+                            <p className="text-xs text-slate-500 leading-relaxed line-clamp-4">{member.bio}</p>
+                          )}
+
+                          {/* H-index bar */}
+                          <div className="flex gap-3 mt-4 pt-4 border-t border-slate-100">
+                            <div className="flex-1 text-center">
+                              <p className="text-[9px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
+                              <p className="text-xl font-extrabold text-[#196842]">{p?.h_index_scopus ?? '—'}</p>
+                            </div>
+                            <div className="w-px bg-slate-100" />
+                            <div className="flex-1 text-center">
+                              <p className="text-[9px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
+                              <p className="text-xl font-extrabold text-[#196842]">{p?.h_index_google_scholar ?? '—'}</p>
                             </div>
                           </div>
                         </div>
-                      </FadeIn>
-                    )
-                  })}
-                </div>
-              </section>
-            )
-          })}
+                      </div>
+                    </FadeIn>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ════════════════════════════════════════════════
+              TIER 2 — Section Editors (4 per row, medium cards)
+          ════════════════════════════════════════════════ */}
+          {sectionEditors.length > 0 && (
+            <section>
+              <FadeIn direction="right" className="flex items-center gap-4 mb-8">
+                <div className="h-8 w-1 rounded-full bg-[#FEF54B]" />
+                <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#FEF54B] text-[#196842]">
+                  Section Editors
+                </span>
+                <div className="flex-1 h-px bg-slate-100" />
+                <span className="text-[11px] text-slate-400">
+                  {sectionEditors.length} member{sectionEditors.length !== 1 ? 's' : ''}
+                </span>
+              </FadeIn>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {sectionEditors.map((member, i) => {
+                  const p    = first(member.profiles)
+                  const disc = first(member.disciplines)
+
+                  return (
+                    <FadeIn key={member.id} delay={i * 60} direction="up">
+                      <div className="group bg-white border-2 border-slate-200 rounded-2xl overflow-hidden hover:border-[#196842] hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+                        {/* Medium portrait */}
+                        <div className="relative h-40 overflow-hidden">
+                          {p?.avatar_url ? (
+                            <Image
+                              src={p.avatar_url}
+                              alt={p.full_name}
+                              fill
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-[#e8f2ec] to-[#d4eadb] flex items-center justify-center">
+                              <span className="text-5xl font-black text-[#196842]/25 select-none">
+                                {p?.full_name?.charAt(0) ?? '?'}
+                              </span>
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
+                          {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
+                            <div className="absolute top-2 right-2">
+                              <span className="text-[8px] font-bold bg-black/50 backdrop-blur-sm text-white px-1.5 py-0.5 rounded-full border border-white/20">
+                                h{p.h_index_scopus}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-4">
+                          <p className="text-sm font-bold text-slate-900 leading-snug mb-0.5 line-clamp-2">
+                            {p?.full_name}
+                          </p>
+                          {disc?.name && (
+                            <p className="text-[11px] text-[#196842] font-semibold mb-1">{disc.name}</p>
+                          )}
+                          {p?.institution && (
+                            <p className="text-[10px] text-slate-400 leading-snug line-clamp-1">{p.institution}</p>
+                          )}
+                          {member.bio && (
+                            <p className="text-[10px] text-slate-500 mt-2 leading-relaxed line-clamp-2">{member.bio}</p>
+                          )}
+
+                          <div className="flex gap-2 mt-3 pt-3 border-t border-slate-100">
+                            <div className="flex-1 text-center">
+                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
+                              <p className="text-base font-extrabold text-[#196842]">{p?.h_index_scopus ?? '—'}</p>
+                            </div>
+                            <div className="w-px bg-slate-100" />
+                            <div className="flex-1 text-center">
+                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
+                              <p className="text-base font-extrabold text-[#196842]">{p?.h_index_google_scholar ?? '—'}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ════════════════════════════════════════════════
+              TIER 3 — Associate Editors (4 per row, same style)
+          ════════════════════════════════════════════════ */}
+          {assocEditors.length > 0 && (
+            <section>
+              <FadeIn direction="right" className="flex items-center gap-4 mb-8">
+                <div className="h-8 w-1 rounded-full bg-slate-300" />
+                <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-700">
+                  Associate Editors
+                </span>
+                <div className="flex-1 h-px bg-slate-100" />
+                <span className="text-[11px] text-slate-400">
+                  {assocEditors.length} member{assocEditors.length !== 1 ? 's' : ''}
+                </span>
+              </FadeIn>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {assocEditors.map((member, i) => {
+                  const p    = first(member.profiles)
+                  const disc = first(member.disciplines)
+
+                  return (
+                    <FadeIn key={member.id} delay={i * 60} direction="up">
+                      <div className="group bg-white border-2 border-slate-200 rounded-2xl overflow-hidden hover:border-slate-400 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+                        <div className="relative h-40 overflow-hidden">
+                          {p?.avatar_url ? (
+                            <Image
+                              src={p.avatar_url}
+                              alt={p.full_name}
+                              fill
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-slate-100 flex items-center justify-center">
+                              <span className="text-5xl font-black text-slate-300 select-none">
+                                {p?.full_name?.charAt(0) ?? '?'}
+                              </span>
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                          {p?.h_index_scopus != null && p.h_index_scopus > 0 && (
+                            <div className="absolute top-2 right-2">
+                              <span className="text-[8px] font-bold bg-black/50 backdrop-blur-sm text-white px-1.5 py-0.5 rounded-full border border-white/20">
+                                h{p.h_index_scopus}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="p-4">
+                          <p className="text-sm font-bold text-slate-900 leading-snug mb-0.5 line-clamp-2">
+                            {p?.full_name}
+                          </p>
+                          {disc?.name && (
+                            <p className="text-[11px] text-slate-500 font-semibold mb-1">{disc.name}</p>
+                          )}
+                          {p?.institution && (
+                            <p className="text-[10px] text-slate-400 leading-snug line-clamp-1">{p.institution}</p>
+                          )}
+
+                          <div className="flex gap-2 mt-3 pt-3 border-t border-slate-100">
+                            <div className="flex-1 text-center">
+                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scopus h</p>
+                              <p className="text-sm font-extrabold text-slate-700">{p?.h_index_scopus ?? '—'}</p>
+                            </div>
+                            <div className="w-px bg-slate-100" />
+                            <div className="flex-1 text-center">
+                              <p className="text-[8px] text-slate-400 uppercase tracking-wide font-semibold">Scholar h</p>
+                              <p className="text-sm font-extrabold text-slate-700">{p?.h_index_google_scholar ?? '—'}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ════════════════════════════════════════════════
+              TIER 4 — Reviewers (6 per row, text-only cards)
+          ════════════════════════════════════════════════ */}
+          {reviewerMembers.length > 0 && (
+            <section>
+              <FadeIn direction="right" className="flex items-center gap-4 mb-8">
+                <div className="h-8 w-1 rounded-full bg-blue-300" />
+                <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  Reviewers
+                </span>
+                <div className="flex-1 h-px bg-slate-100" />
+                <span className="text-[11px] text-slate-400">
+                  {reviewerMembers.length} member{reviewerMembers.length !== 1 ? 's' : ''}
+                </span>
+              </FadeIn>
+
+              {/* 6 columns — text only, no avatar */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {reviewerMembers.map((member, i) => {
+                  const p    = first(member.profiles)
+                  const disc = first(member.disciplines)
+
+                  return (
+                    <FadeIn key={member.id} delay={i * 40} direction="up">
+                      <div className="bg-white border border-slate-200 rounded-xl p-3 hover:border-blue-300 hover:shadow-sm transition-all duration-200">
+                        {/* Initial avatar — small circle */}
+                        <div className="w-9 h-9 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center mb-2.5 mx-auto">
+                          <span className="text-sm font-black text-blue-600">
+                            {p?.full_name?.charAt(0) ?? '?'}
+                          </span>
+                        </div>
+
+                        <p className="text-xs font-bold text-slate-900 leading-snug text-center line-clamp-2 mb-1">
+                          {p?.full_name}
+                        </p>
+                        {p?.institution && (
+                          <p className="text-[9px] text-slate-400 text-center leading-snug line-clamp-2 mb-2">
+                            {p.institution}
+                          </p>
+                        )}
+                        {disc?.name && (
+                          <p className="text-[9px] text-blue-600 font-semibold text-center line-clamp-1 mb-2">
+                            {disc.name}
+                          </p>
+                        )}
+
+                        {/* Compact h-index */}
+                        <div className="flex justify-center gap-2 mt-auto pt-2 border-t border-slate-100">
+                          {p?.h_index_scopus != null && (
+                            <span className="text-[9px] text-slate-500">
+                              Sc <span className="font-extrabold text-[#196842]">{p.h_index_scopus}</span>
+                            </span>
+                          )}
+                          {p?.h_index_google_scholar != null && (
+                            <span className="text-[9px] text-slate-500">
+                              GS <span className="font-extrabold text-[#196842]">{p.h_index_google_scholar}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </FadeIn>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
         </div>
       )}
 
-      {/* Join CTA */}
+      {/* ── Join CTA ──────────────────────────────────────── */}
       <section className="relative py-16 px-4 overflow-hidden">
         <Image src="/academic-study.webp" alt="" fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[#196842]/90" />

@@ -7,10 +7,9 @@ import Icon from '@/components/ui/Icon'
 
 const BOARD_ROLES = [
   'Editor-in-Chief',
-  'Deputy Editor',
+  'Deputy Editor-in-Chief',
   'Section Editor',
   'Associate Editor',
-  'Editorial Assistant',
   'Reviewer',
 ]
 
